@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Maze Escape: Edición Power-Up</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        /* --- ESTILOS GENERALES Y RESET --- */
+        :root {
+            --neon-pink: #ff00ff;
+            --neon-blue: #00ffff;
+            --neon-yellow: #ffff00;
+            --neon-red: #ff3333; 
+            --neon-green: #00ff00;
+            --neon-orange: #ff9900;
+            --bg-dark: #050510;
+            --panel-width: 320px; 
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            font-family: 'VT323', monospace;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            touch-action: none;
+            user-select: none; 
+        }
+
+        /* --- BOTÓN DE SONIDO GLOBAL --- */
+        #sound-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            font-size: 2rem;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 10px var(--neon-blue);
+            transition: all 0.3s ease;
+        }
+        #sound-toggle:hover {
+            background: var(--neon-blue);
+            color: black;
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+
+        /* --- PANTALLA DE INICIO ARCADE --- */
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            color: var(--neon-blue);
+            text-align: center;
+            overflow: hidden; 
+        }
+
+        /* Decoración animada */
+        .scene-layer {
+            position: absolute;
+            top: 20%;
+            width: 100%;
+            height: 100px;
+            pointer-events: none; 
+            z-index: 1; 
+        }
+
+        @keyframes chase {
+            0% { transform: translateX(-200px); opacity: 0; }
+            10% { opacity: 1; }
+            45% { opacity: 1; }
+            50% { transform: translateX(50vw) scale(0); opacity: 0; } 
+            100% { transform: translateX(50vw) scale(0); opacity: 0; }
+        }
+
+        .chase-container {
+            position: absolute;
+            left: 0;
+            display: flex;
+            align-items: center;
+            gap: 50px;
+            animation: chase 6s linear infinite;
+        }
+
+        .deco-ghost {
+            width: 40px; height: 40px;
+            background: var(--neon-red);
+            border-top-left-radius: 20px;
+            border-top-right-radius: 20px;
+            position: relative;
+            box-shadow: 0 0 15px var(--neon-red);
+        }
+        .deco-ghost::before, .deco-ghost::after {
+            content: ''; position: absolute; top: 10px; width: 10px; height: 10px;
+            background: white; border-radius: 50%;
+        }
+        .deco-ghost::before { left: 8px; }
+        .deco-ghost::after { right: 8px; }
+        
+        .deco-pacman {
+            width: 40px; height: 40px;
+            background: conic-gradient(var(--neon-yellow) 30deg 330deg, transparent 330deg 360deg);
+            border-radius: 50%;
+            transform: rotate(0deg); 
+            box-shadow: 0 0 15px var(--neon-yellow);
+            animation: waka 0.3s infinite linear;
+        }
+        @keyframes waka {
+            0% { background: conic-gradient(var(--neon-yellow) 30deg 330deg, transparent 330deg 360deg); }
+            50% { background: conic-gradient(var(--neon-yellow) 0deg 360deg, transparent 0deg 0deg); }
+            100% { background: conic-gradient(var(--neon-yellow) 30deg 330deg, transparent 330deg 360deg); }
+        }
+
+        .deco-portal {
+            position: absolute;
+            left: 50vw; 
+            top: -10px;
+            width: 60px; height: 80px;
+            border-radius: 50%;
+            border: 4px solid var(--neon-blue);
+            box-shadow: 0 0 30px var(--neon-blue), inset 0 0 20px var(--neon-blue);
+            animation: portalSpin 4s linear infinite;
+            transform: translate(-50%, 0);
+        }
+        @keyframes portalSpin {
+            0% { border-color: var(--neon-blue); transform: translate(-50%, 0) scale(1); }
+            50% { border-color: var(--neon-pink); transform: translate(-50%, 0) scale(1.2); }
+            100% { border-color: var(--neon-blue); transform: translate(-50%, 0) scale(1); }
+        }
+
+        .menu-box {
+            background: rgba(0, 0, 0, 0.85); 
+            padding: 40px;
+            border: 4px solid var(--neon-pink);
+            border-radius: 20px;
+            box-shadow: 0 0 50px rgba(255, 0, 255, 0.3);
+            z-index: 10; 
+            max-width: 90%;
+            backdrop-filter: blur(5px);
+        }
+
+        .arcade-title {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            margin-top: 0;
+            color: var(--neon-pink);
+            text-shadow: 
+                0 0 5px var(--neon-pink),
+                0 0 10px var(--neon-pink),
+                0 0 20px var(--neon-pink),
+                0 0 40px #ff0000;
+            animation: flicker 1.5s infinite alternate;
+        }
+
+        .input-group { margin-bottom: 20px; }
+
+        .retro-label {
+            display: block;
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+            color: var(--neon-yellow);
+            text-shadow: 0 0 5px var(--neon-yellow);
+        }
+
+        #playerNameInput {
+            background: rgba(0,0,0,0.5);
+            border: 2px solid var(--neon-blue);
+            padding: 10px 15px;
+            color: var(--neon-blue);
+            font-family: 'VT323', monospace;
+            font-size: 1.5rem;
+            text-align: center;
+            box-shadow: 0 0 10px var(--neon-blue) inset;
+            outline: none;
+            width: 80%;
+        }
+
+        .color-selector { display: flex; gap: 15px; justify-content: center; }
+        .color-btn {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255,255,255,0.2);
+            transition: all 0.2s ease;
+        }
+        .color-btn.selected {
+            border-color: white;
+            box-shadow: 0 0 15px white, 0 0 5px white inset;
+            transform: scale(1.1);
+        }
+
+        .mode-selector { display: flex; gap: 20px; justify-content: center; }
+        .mode-btn {
+            background: rgba(0,0,0,0.5);
+            border: 2px solid #555;
+            color: #aaa;
+            padding: 5px 15px;
+            font-family: 'VT323', monospace;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .mode-btn.selected {
+            border-color: var(--neon-blue);
+            color: var(--neon-blue);
+            box-shadow: 0 0 10px var(--neon-blue);
+            text-shadow: 0 0 5px var(--neon-blue);
+        }
+        .mode-btn[data-mode="panic"].selected {
+            border-color: var(--neon-red);
+            color: var(--neon-red);
+            box-shadow: 0 0 15px var(--neon-red);
+            text-shadow: 0 0 8px var(--neon-red);
+        }
+
+        #start-btn {
+            margin-top: 20px;
+            background: rgba(0,0,0,0.5);
+            border: 2px solid var(--neon-pink);
+            color: var(--neon-pink);
+            padding: 15px 40px;
+            font-size: 2rem;
+            font-family: 'VT323', monospace;
+            cursor: pointer;
+            text-shadow: 0 0 5px var(--neon-pink);
+            box-shadow: 0 0 10px var(--neon-pink), 0 0 10px var(--neon-pink) inset;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+            width: 100%;
+        }
+        #start-btn:hover {
+            background: var(--neon-pink);
+            color: white;
+            text-shadow: 0 0 5px white;
+             box-shadow: 0 0 20px var(--neon-pink), 0 0 20px var(--neon-pink) inset;
+        }
+        
+        @keyframes flicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+            20%, 24%, 55% { opacity: 0.7; text-shadow: none; }
+        }
+
+        /* --- CONTENEDOR PRINCIPAL DEL JUEGO --- */
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: none; 
+            flex-direction: row; 
+            justify-content: space-between;
+            align-items: stretch;
+            background: rgba(0,0,0,0.95); 
+        }
+
+        #left-panel {
+            width: 280px; 
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center; 
+            flex-shrink: 0; 
+            z-index: 10;
+            padding-left: 75px; 
+            box-sizing: border-box;
+        }
+
+        #right-panel {
+            width: var(--panel-width);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-evenly;
+            align-items: flex-start;
+            flex-shrink: 0; 
+            z-index: 10;
+            padding: 10px 20px;
+            box-sizing: border-box;
+            border-left: 2px solid #333;
+            background: rgba(0,0,0,0.6);
+            overflow-y: auto;
+        }
+
+        /* ESTILO PARA LAS VIDAS */
+        #lives-container {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #333;
+        }
+        
+        .life-icon {
+            width: 40px;
+            height: 40px;
+            background: conic-gradient(var(--neon-yellow) 30deg 330deg, transparent 330deg 360deg);
+            border-radius: 50%;
+            transform: rotate(15deg); 
+            box-shadow: 0 0 10px var(--neon-yellow);
+        }
+        
+        .life-icon.lost {
+            background: #333;
+            box-shadow: none;
+            opacity: 0.3;
+        }
+
+        .level-header {
+            font-size: 2rem;
+            color: var(--neon-yellow);
+            text-shadow: 0 0 5px var(--neon-yellow);
+            width: 100%;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+        
+        #score-box {
+            font-size: 1.8rem;
+            color: white;
+            width: 100%;
+            text-align: center;
+            border-bottom: 2px solid #555;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }
+        #score-val {
+            color: var(--neon-green);
+            text-shadow: 0 0 10px var(--neon-green);
+        }
+
+        #question-box {
+            width: 100%;
+            text-align: left;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .question-text {
+            color: var(--neon-blue);
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 2.2rem;
+            line-height: 1.1;
+            text-shadow: 0 0 2px var(--neon-blue);
+        }
+
+        .answer-option {
+            margin-bottom: 15px;
+            font-size: 1.8rem;
+            color: #ddd;
+            display: flex;
+            align-items: flex-start;
+            line-height: 1.1;
+        }
+        .answer-num {
+            color: var(--neon-pink);
+            font-weight: bold;
+            margin-right: 15px;
+            min-width: 30px;
+        }
+
+        .d-pad {
+            display: grid;
+            grid-template-columns: 60px 60px 60px;
+            grid-template-rows: 60px 60px 60px;
+            gap: 5px;
+        }
+
+        .ctrl-btn {
+            width: 60px; height: 60px;
+            background: rgba(0, 255, 255, 0.1);
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            border-radius: 10px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 2rem; cursor: pointer; user-select: none;
+            transition: transform 0.1s, background 0.1s;
+            box-shadow: 0 0 5px var(--neon-blue);
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ctrl-btn:active, .ctrl-btn.active {
+            background: var(--neon-blue); color: black;
+            box-shadow: 0 0 15px var(--neon-blue); transform: scale(0.95);
+        }
+
+        #btn-up    { grid-column: 2; grid-row: 1; }
+        #btn-left  { grid-column: 1; grid-row: 2; }
+        #btn-right { grid-column: 3; grid-row: 2; }
+        #btn-down  { grid-column: 2; grid-row: 3; }
+
+        canvas {
+            display: block;
+            background: rgba(255,255,255,0.9); 
+            box-shadow: 0 0 20px var(--neon-blue), 0 0 40px var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+            align-self: center;
+        }
+
+        #win-message, #error-message {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px 50px;
+            text-align: center;
+            font-family: 'VT323', monospace;
+            display: none; z-index: 20;
+        }
+        
+        #win-message { border: 4px solid var(--neon-pink); box-shadow: 0 0 20px var(--neon-pink); color: var(--neon-yellow); }
+        #error-message { border: 4px solid var(--neon-red); box-shadow: 0 0 20px var(--neon-red); color: var(--neon-red); z-index: 25; }
+        
+        /* RANKING SCREEN */
+        #ranking-screen { 
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 30px 50px;
+            text-align: center;
+            font-family: 'VT323', monospace;
+            display: none; z-index: 30;
+            border: 4px solid var(--neon-green); 
+            box-shadow: 0 0 20px var(--neon-green); 
+            color: white; 
+            width: 80%; 
+            max-width: 500px;
+        }
+
+        #win-message h2, #error-message h2, #ranking-screen h1 { font-size: 3rem; margin: 0 0 10px 0; }
+        
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.8rem;
+            margin: 10px 0;
+            border-bottom: 1px dotted #555;
+        }
+        .score-row span:first-child { color: var(--neon-blue); }
+        .score-row span:last-child { color: var(--neon-pink); }
+
+        #new-high-score-input input {
+            background: transparent;
+            border: 2px solid var(--neon-green);
+            color: var(--neon-green);
+            font-family: 'VT323', monospace;
+            font-size: 1.5rem;
+            text-align: center;
+            padding: 5px;
+            margin: 10px 0;
+        }
+
+        button {
+            margin-top: 20px; padding: 10px 30px;
+            background-color: transparent; 
+            cursor: pointer;
+            font-size: 1.5rem; font-family: 'VT323', monospace;
+            transition: 0.2s;
+        }
+        
+        #win-message button { border: 2px solid var(--neon-pink); color: var(--neon-pink); box-shadow: 0 0 10px var(--neon-pink) inset; }
+        #win-message button:hover { background-color: var(--neon-pink); color: white; }
+        
+        #ranking-screen button { border: 2px solid var(--neon-green); color: var(--neon-green); box-shadow: 0 0 10px var(--neon-green) inset; }
+        #ranking-screen button:hover { background-color: var(--neon-green); color: black; }
+
+        #status-toast {
+            position: absolute; bottom: 20px; left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(255, 0, 0, 0.8); color: white;
+            padding: 10px 20px; border: 2px solid red;
+            font-family: 'VT323', monospace; font-size: 1.5rem;
+            text-shadow: 0 0 5px black; display: none;
+            z-index: 30; pointer-events: none; text-align: center;
+        }
+
+        @media (max-width: 900px) {
+            #game-container { flex-direction: column; }
+            #left-panel { width: 100%; height: auto; flex-direction: row; padding: 10px 0; order: 2; }
+            .d-pad { grid-template-columns: 50px 50px 50px; grid-template-rows: 50px 50px 50px; }
+            .ctrl-btn { width: 50px; height: 50px; font-size: 1.5rem; }
+            #right-panel { width: 100%; height: 40%; border-left: none; border-top: 2px solid #333; order: 3; padding: 10px; }
+            canvas { order: 1; margin: 5px 0; }
+            .question-text { font-size: 1.5rem; margin-bottom: 10px; }
+            .answer-option { font-size: 1.3rem; margin-bottom: 5px; }
+            .level-header { font-size: 1.5rem; margin-bottom: 5px; }
+        }
+    </style>
+</head>
+<body>
+
+    <button id="sound-toggle" title="Activar/Desactivar sonido">🔊</button>
+
+    <div id="start-screen">
+        
+        <div class="scene-layer">
+            <div class="deco-portal"></div>
+            <div class="chase-container">
+                <div class="deco-ghost"></div>
+                <div class="deco-pacman"></div>
+            </div>
+        </div>
+
+        <div class="menu-box">
+            <h1 class="arcade-title">CIENCIAS NATURALES 4º</h1>
+            
+            <div class="input-group">
+                <label for="playerNameInput" class="retro-label">NOMBRE ALUMNO/A:</label>
+                <input type="text" id="playerNameInput" maxlength="10" placeholder="JUGADOR 1">
+            </div>
+
+            <div class="input-group">
+                <span class="retro-label">MODO DE JUEGO:</span>
+                <div class="mode-selector">
+                    <button class="mode-btn selected" data-mode="normal">NORMAL</button>
+                    <button class="mode-btn" data-mode="panic">PÁNICO</button>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <span class="retro-label">COLOR DEL CASCO:</span>
+                <div class="color-selector">
+                    <div class="color-btn selected" style="background-color: #ff0000;" data-color="#ff0000"></div>
+                    <div class="color-btn" style="background-color: #ffff00;" data-color="#ffff00"></div>
+                    <div class="color-btn" style="background-color: #0000ff;" data-color="#0000ff"></div>
+                    <div class="color-btn" style="background-color: #00ff00;" data-color="#00ff00"></div>
+                </div>
+            </div>
+
+            <button id="start-btn">COMENZAR EXAMEN</button>
+        </div>
+    </div>
+
+
+    <div id="game-container">
+        
+        <div id="left-panel">
+            <div class="d-pad">
+                <div id="btn-up" class="ctrl-btn">▲</div>
+                <div id="btn-left" class="ctrl-btn">◄</div>
+                <div id="btn-right" class="ctrl-btn">►</div>
+                <div id="btn-down" class="ctrl-btn">▼</div>
+            </div>
+        </div>
+
+        <canvas id="mazeCanvas"></canvas>
+
+        <div id="right-panel">
+            <div id="lives-container">
+                <div class="life-icon" id="life-1"></div>
+                <div class="life-icon" id="life-2"></div>
+                <div class="life-icon" id="life-3"></div>
+            </div>
+
+            <div class="level-header">
+                NIVEL <span id="level-num">1</span> / 50
+            </div>
+            
+            <div id="score-box">
+                PUNTOS: <span id="score-val">0</span>
+            </div>
+
+            <div id="question-box">
+                <div id="q-text" class="question-text">¿Pregunta?</div>
+                <div class="answer-option">
+                    <span class="answer-num">1.</span>
+                    <span id="opt-1">Opción A</span>
+                </div>
+                <div class="answer-option">
+                    <span class="answer-num">2.</span>
+                    <span id="opt-2">Opción B</span>
+                </div>
+                <div class="answer-option">
+                    <span class="answer-num">3.</span>
+                    <span id="opt-3">Opción C</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="status-toast"></div>
+        
+        <div id="error-message">
+            <h2 id="error-title">¡RESPUESTA INCORRECTA!</h2>
+            <p id="error-subtitle">Inténtalo de nuevo...</p>
+        </div>
+
+        <div id="win-message">
+            <h2 id="win-title">¡MISIÓN CUMPLIDA!</h2>
+            <p id="win-subtitle">Has superado los 50 niveles.</p>
+            <button id="continue-btn" onclick="checkEndGameRanking()">CONTINUAR</button>
+        </div>
+    </div>
+
+    <div id="ranking-screen">
+        <h1 class="arcade-title">HALL OF FAME</h1>
+        <div id="high-scores-list">
+            </div>
+        
+        <div id="new-high-score-input" style="display:none;">
+            <p class="retro-label" style="color:var(--neon-green)">¡NUEVO RÉCORD!</p>
+            <input type="text" id="ranking-name" maxlength="15" placeholder="TU NOMBRE">
+            <button id="save-score-btn" onclick="saveHighScore()">GUARDAR</button>
+        </div>
+        
+        <button id="restart-btn" onclick="backToMenu()" style="display:none;">VOLVER AL MENÚ</button>
+    </div>
+
+<script>
+    // --- AUDIO SYSTEM ---
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioContext();
+    const masterGain = audioCtx.createGain();
+    masterGain.connect(audioCtx.destination);
+    masterGain.gain.value = 0.3; 
+    let isMuted = false;
+
+    const soundToggleBtn = document.getElementById('sound-toggle');
+    soundToggleBtn.addEventListener('click', () => {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        isMuted = !isMuted;
+        if (isMuted) {
+            masterGain.gain.setValueAtTime(0, audioCtx.currentTime);
+            soundToggleBtn.textContent = '🔇';
+        } else {
+            masterGain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            soundToggleBtn.textContent = '🔊';
+        }
+    });
+
+    function playTone(type) {
+        if (isMuted) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(masterGain);
+        const now = audioCtx.currentTime;
+
+        if (type === 'waka') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.exponentialRampToValueAtTime(300, now + 0.1);
+            gain.gain.setValueAtTime(0.5, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'start') {
+            const notes = [261.63, 329.63, 392.00, 523.25, 392.00, 523.25];
+            let t = now;
+            notes.forEach((note) => {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'square'; o.connect(g); g.connect(masterGain);
+                o.frequency.value = note;
+                g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.01, t + 0.15);
+                o.start(t); o.stop(t + 0.15); t += 0.12; 
+            });
+        } else if (type === 'levelUp') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(600, now);
+            osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+            gain.gain.setValueAtTime(0.5, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+            osc.start(now); osc.stop(now + 0.5);
+        } else if (type === 'error') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, now); osc.frequency.linearRampToValueAtTime(50, now + 0.3);
+            gain.gain.setValueAtTime(0.5, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+        } else if (type === 'die') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(500, now); osc.frequency.exponentialRampToValueAtTime(50, now + 0.5);
+            gain.gain.setValueAtTime(0.5, now); gain.gain.linearRampToValueAtTime(0, now + 0.5);
+            osc.start(now); osc.stop(now + 0.5);
+        } else if (type === 'win') {
+             const notes = [523.25, 659.25, 783.99, 1046.50];
+             let t = now;
+             notes.forEach(n => {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'square'; o.connect(g); g.connect(masterGain);
+                o.frequency.value = n;
+                g.gain.value = 0.2; g.gain.linearRampToValueAtTime(0, t + 0.4);
+                o.start(t); o.stop(t + 0.4); t += 0.2;
+             });
+        } else if (type === 'warp') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(200, now);
+            osc.frequency.exponentialRampToValueAtTime(800, now + 0.3);
+            gain.gain.setValueAtTime(0.4, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+        } else if (type === 'powerup') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(400, now);
+            osc.frequency.linearRampToValueAtTime(800, now + 0.2);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc.start(now); osc.stop(now + 0.3);
+        } else if (type === 'eatGhost') {
+             osc.type = 'sawtooth';
+             osc.frequency.setValueAtTime(800, now);
+             osc.frequency.linearRampToValueAtTime(1200, now + 0.1);
+             gain.gain.setValueAtTime(0.4, now);
+             gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+             osc.start(now); osc.stop(now + 0.15);
+        }
+    }
+
+    // --- BASE DE DATOS DE PREGUNTAS ---
+    const rawQuestions = [
+        { q: "¿Qué es el calor?", options: ["Una forma de energía", "Una temperatura alta", "Un líquido caliente"], correct: 0 },
+        { q: "¿Cómo viaja siempre el calor?", options: ["Del cuerpo caliente al frío", "Del cuerpo frío al caliente", "Se queda quieto"], correct: 0 },
+        { q: "Científicamente, el frío es...", options: ["Tener menos calor", "Una energía que entra", "Una sustancia helada"], correct: 0 },
+        { q: "Cuando hace FRÍO, las partículas...", options: ["Están casi quietas y juntas", "Se mueven muy rápido", "Explotan"], correct: 0 },
+        { q: "Cuando damos CALOR, las partículas...", options: ["Se mueven rápido y vibran", "Se duermen", "Se congelan"], correct: 0 },
+        { q: "El calor es energía que...", options: ["Pasa de un cuerpo a otro", "Se mide en litros", "Es siempre sólido"], correct: 0 },
+        { q: "La temperatura nos dice...", options: ["Cuánto calor tiene un cuerpo", "Cuánta energía viaja", "El peso del objeto"], correct: 0 },
+        { q: "¿Qué instrumento mide la temperatura?", options: ["El termómetro", "El pluviómetro", "La balanza"], correct: 0 },
+        { q: "¿En qué unidad medimos la temperatura?", options: ["Grados Celsius", "Metros", "Kilogramos"], correct: 0 },
+        { q: "¿A qué temperatura se congela el agua?", options: ["0 grados Celsius", "10 grados Celsius", "100 grados Celsius"], correct: 0 },
+        { q: "¿A qué temperatura hierve el agua?", options: ["100 grados Celsius", "50 grados Celsius", "0 grados Celsius"], correct: 0 },
+        { q: "¿Cuál es la temperatura normal del cuerpo?", options: ["37 grados Celsius", "20 grados Celsius", "50 grados Celsius"], correct: 0 },
+        { q: "¿Cuáles son los 3 estados de la materia?", options: ["Sólido, Líquido, Gaseoso", "Frío, Caliente, Templado", "Duro, Blando, Mojado"], correct: 0 },
+        { q: "¿Qué es la FUSIÓN?", options: ["Paso de sólido a líquido", "Paso de líquido a gas", "Paso de gas a líquido"], correct: 0 },
+        { q: "Un ejemplo de Fusión es...", options: ["Un helado derritiéndose", "Agua hirviendo", "Hacer hielo"], correct: 0 },
+        { q: "¿Qué es la VAPORIZACIÓN?", options: ["Paso de líquido a gas", "Paso de sólido a líquido", "Paso de gas a líquido"], correct: 0 },
+        { q: "Un ejemplo de Vaporización es...", options: ["Un charco que se seca", "Un helado derretido", "Hacer hielo"], correct: 0 },
+        { q: "¿Qué es la CONDENSACIÓN?", options: ["Paso de gas a líquido", "Paso de líquido a gas", "Paso de líquido a sólido"], correct: 0 },
+        { q: "Un ejemplo de Condensación es...", options: ["Espejo empañado en la ducha", "Agua hirviendo", "Madera quemada"], correct: 0 },
+        { q: "¿Qué es la SOLIDIFICACIÓN?", options: ["Paso de líquido a sólido", "Paso de sólido a líquido", "Paso de gas a líquido"], correct: 0 },
+        { q: "Un ejemplo de Solidificación es...", options: ["Hacer cubitos de hielo", "Derretir chocolate", "Hervir agua"], correct: 0 },
+        { q: "Cuando un objeto se calienta y crece, es...", options: ["Dilatación", "Contracción", "Fusión"], correct: 0 },
+        { q: "Cuando un objeto se enfría y se achica, es...", options: ["Contracción", "Dilatación", "Evaporación"], correct: 0 },
+        { q: "¿Por qué las vías del tren tienen espacios?", options: ["Para que no se deformen al dilatarse", "Para ahorrar metal", "Para que entre aire"], correct: 0 },
+        { q: "Los materiales que dejan pasar bien el calor son...", options: ["Conductores", "Aislantes", "Plásticos"], correct: 0 },
+        { q: "Un ejemplo de material Conductor es...", options: ["El hierro", "La madera", "La lana"], correct: 0 },
+        { q: "Las sartenes son de metal para...", options: ["Que el calor llegue rápido", "Que no pesen", "Que sean bonitas"], correct: 0 },
+        { q: "Los materiales que NO dejan pasar bien el calor son...", options: ["Aislantes", "Conductores", "Metales"], correct: 0 },
+        { q: "Un ejemplo de material Aislante es...", options: ["La madera", "El cobre", "El aluminio"], correct: 0 },
+        { q: "El mango de la sartén es de plástico para...", options: ["No quemarnos", "Cocinar mejor", "Que pese más"], correct: 0 },
+        { q: "Los abrigos de lana...", options: ["Impiden que escape nuestro calor", "Dan calor ellos mismos", "Tienen pilas"], correct: 0 },
+        { q: "La Materia es todo lo que...", options: ["Tiene masa y volumen", "Se puede ver", "Da calor"], correct: 0 },
+        { q: "La MASA es...", options: ["La cantidad de material", "El espacio que ocupa", "El color del objeto"], correct: 0 },
+        { q: "El VOLUMEN es...", options: ["El espacio que ocupa", "Lo que pesa", "La dureza"], correct: 0 },
+        { q: "¿El aire es materia?", options: ["Sí, pesa y ocupa espacio", "No, no se ve", "Solo si está caliente"], correct: 0 },
+        { q: "¿Qué NO es materia?", options: ["Los sentimientos", "El aire", "El agua"], correct: 0 },
+        { q: "Los cambios REVERSIBLES...", options: ["Pueden volver atrás", "Son para siempre", "Cambian el material"], correct: 0 },
+        { q: "Un ejemplo de cambio Reversible es...", options: ["Derretir hielo", "Quemar madera", "Hacer una tostada"], correct: 0 },
+        { q: "Si aplastas plastilina, el cambio es...", options: ["Reversible", "Irreversible", "Químico"], correct: 0 },
+        { q: "Los cambios IRREVERSIBLES...", options: ["No tienen marcha atrás", "Vuelven al estado inicial", "Son solo de temperatura"], correct: 0 },
+        { q: "Un ejemplo de cambio Irreversible es...", options: ["Freír un huevo", "Estirar una goma", "Congelar agua"], correct: 0 },
+        { q: "Si quemas madera se convierte en...", options: ["Ceniza y humo", "Madera caliente", "Madera líquida"], correct: 0 },
+        { q: "¿Puedes des-freír un huevo?", options: ["No, es irreversible", "Sí, enfriándolo", "Sí, con magia"], correct: 0 },
+        { q: "El óxido en un metal es un cambio...", options: ["Irreversible", "Reversible", "De estado"], correct: 0 },
+        { q: "¿La luz y el sonido son materia?", options: ["No", "Sí", "A veces"], correct: 0 },
+        { q: "Si estiras una goma, ¿qué tipo de cambio es?", options: ["Reversible", "Irreversible", "De fusión"], correct: 0 },
+        { q: "Hacer una tostada es un cambio...", options: ["Irreversible", "Reversible", "De fusión"], correct: 0 },
+        { q: "La unidad del termómetro es...", options: ["ºC", "Kg", "Cm"], correct: 0 },
+        { q: "El calor viaja...", options: ["A lo frío", "A lo caliente", "Al centro"], correct: 0 },
+        { q: "¿Qué pasa si metes agua al congelador?", options: ["Se solidifica", "Se evapora", "Se fusiona"], correct: 0 }
+    ];
+
+    // --- VARIABLES GLOBALES ---
+    let playerName = "PLAYER 1";
+    let selectedColor = "#ff0000"; 
+    let gameLoopInterval; 
+    let score = 0; 
+    let lives = 3; 
+    
+    let currentLevel = 1;
+    const maxLevels = 50;
+    
+    let currentQ = null;
+    let currentOptions = []; 
+    let gameMode = 'normal';
+    let ghost = { col: 0, row: 0, active: false, color: '#ff3333' };
+    let ghostTimeout;
+    let playerMovesCount = 0;
+
+    // --- POWER UP VARS ---
+    let originalPlayerColor = "";
+    let isPowerUpActive = false;
+    let powerUpStepsRemaining = 0;
+
+    let activeMoveDir = null; 
+    let lastMoveTimestamp = 0;
+    const MOVE_REPEAT_DELAY = 120; 
+
+    // --- SISTEMA DE RANKING (HIGH SCORES) ---
+    let highScores = JSON.parse(localStorage.getItem('neonMazeHighScores')) || [
+        {name: "PAC-MASTER", score: 5000},
+        {name: "GHOST-BUSTER", score: 4000},
+        {name: "NEON-RIDER", score: 3000},
+        {name: "BIT-BOY", score: 2000},
+        {name: "ROOKIE", score: 1000}
+    ];
+
+    const startScreen = document.getElementById('start-screen');
+    const gameContainer = document.getElementById('game-container');
+    const startBtn = document.getElementById('start-btn');
+    const nameInput = document.getElementById('playerNameInput');
+    const colorBtns = document.querySelectorAll('.color-btn');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    const levelNumSpan = document.getElementById('level-num');
+    const scoreValSpan = document.getElementById('score-val'); 
+    
+    const qText = document.getElementById('q-text');
+    const opt1Text = document.getElementById('opt-1');
+    const opt2Text = document.getElementById('opt-2');
+    const opt3Text = document.getElementById('opt-3');
+    
+    const errorMessage = document.getElementById('error-message');
+    const errorTitle = document.getElementById('error-title');
+    const errorSubtitle = document.getElementById('error-subtitle');
+    
+    const winMessage = document.getElementById('win-message');
+    const winTitle = document.getElementById('win-title');
+    const winSubtitle = document.getElementById('win-subtitle');
+    const rankingScreen = document.getElementById('ranking-screen');
+    const highScoresList = document.getElementById('high-scores-list');
+    const newHighScoreInput = document.getElementById('new-high-score-input');
+    const rankingNameInput = document.getElementById('ranking-name');
+    const restartBtn = document.getElementById('restart-btn');
+
+    colorBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            colorBtns.forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedColor = btn.getAttribute('data-color');
+        });
+    });
+
+    modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            modeBtns.forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            gameMode = btn.getAttribute('data-mode');
+        });
+    });
+
+    startBtn.addEventListener('click', startGameAction);
+
+    function startGameAction() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        playTone('start');
+
+        if (nameInput.value.trim() !== "") playerName = nameInput.value.trim();
+        player.color = selectedColor;
+
+        startScreen.style.opacity = '0';
+        startScreen.style.transition = 'opacity 0.5s ease';
+        
+        setTimeout(() => {
+            startScreen.style.display = 'none';
+            gameContainer.style.display = 'flex'; 
+            resizeGame();
+            resetGame(true);
+            
+            clearInterval(gameLoopInterval);
+            gameLoopInterval = setInterval(draw, 16); 
+            startGhostTimer(); 
+        }, 500);
+    }
+    
+    function startGhostTimer() {
+        clearTimeout(ghostTimeout);
+        if (gameMode === 'panic') {
+            showToast("MODO PÁNICO: FANTASMA EN 15s...", false);
+            ghostTimeout = setTimeout(() => {
+                if (!gameFinished) {
+                    ghost.active = true; ghost.col = 0; ghost.row = 0;
+                    const possibleColors = ['#ff0000', '#ffff00', '#0000ff', '#00ff00'];
+                    ghost.color = possibleColors[Math.floor(Math.random() * possibleColors.length)];
+                    showToast("⚠ ¡FANTASMA ACTIVADO! ¡CORRE! ⚠", true);
+                    checkLogic(); 
+                }
+            }, 15000); 
+        }
+    }
+
+    function backToMenu() {
+        clearInterval(gameLoopInterval);
+        clearTimeout(ghostTimeout);
+        gameContainer.style.display = 'none';
+        rankingScreen.style.display = 'none'; 
+        startScreen.style.display = 'flex';
+        startScreen.style.opacity = '1';
+        winMessage.style.display = 'none';
+    }
+
+    const canvas = document.getElementById('mazeCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusToast = document.getElementById('status-toast');
+
+    let cols = 25;
+    let rows = 25;
+    let cellSize;
+    let grid = [];
+    let stack = []; 
+
+    let player = { col: 0, row: 0, color: selectedColor, dir: 'right' };
+    let exits = [];           
+    let trueExitIndex = 0;    
+    let foundFakeExits = [];
+    
+    let portals = []; 
+    
+    let gameFinished = false;
+
+    function setupTouchControls() {
+        const directions = ['up', 'down', 'left', 'right'];
+        directions.forEach(dir => {
+            const btn = document.getElementById('btn-' + dir);
+            const handleStart = (e) => { 
+                e.preventDefault(); 
+                btn.classList.add('active'); 
+                movePlayer(dir);
+                lastMoveTimestamp = Date.now();
+                activeMoveDir = dir; 
+            };
+            const handleEnd = (e) => { 
+                e.preventDefault(); 
+                btn.classList.remove('active'); 
+                if (activeMoveDir === dir) activeMoveDir = null; 
+            };
+            btn.addEventListener('touchstart', handleStart, {passive: false});
+            btn.addEventListener('touchend', handleEnd);
+            btn.addEventListener('mousedown', handleStart);
+            btn.addEventListener('mouseup', handleEnd);
+            btn.addEventListener('mouseleave', handleEnd);
+        });
+    }
+    setupTouchControls();
+
+    class Cell {
+        constructor(col, row) {
+            this.col = col;
+            this.row = row;
+            this.walls = [true, true, true, true]; 
+            this.visited = false;
+            this.hasDot = true; 
+            this.hasPowerUp = false; // NUEVO
+        }
+
+        draw() {
+            let x = this.col * cellSize;
+            let y = this.row * cellSize;
+            ctx.strokeStyle = '#000033';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            if (this.walls[0]) { ctx.moveTo(x, y); ctx.lineTo(x + cellSize, y); }
+            if (this.walls[1]) { ctx.moveTo(x + cellSize, y); ctx.lineTo(x + cellSize, y + cellSize); }
+            if (this.walls[2]) { ctx.moveTo(x + cellSize, y + cellSize); ctx.lineTo(x, y + cellSize); }
+            if (this.walls[3]) { ctx.moveTo(x, y + cellSize); ctx.lineTo(x, y); }
+            ctx.stroke();
+
+            // DIBUJAR POWER UP O DOT NORMAL
+            if (this.hasPowerUp) {
+                ctx.fillStyle = '#FF0000'; // ROJO
+                ctx.beginPath();
+                ctx.arc(x + cellSize/2, y + cellSize/2, cellSize/4, 0, Math.PI * 2);
+                ctx.fill();
+                // Brillo extra
+                ctx.shadowColor = '#FF0000';
+                ctx.shadowBlur = 10;
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            } 
+            else if (this.hasDot) {
+                ctx.fillStyle = '#0066ff'; 
+                ctx.beginPath();
+                ctx.arc(x + cellSize/2, y + cellSize/2, cellSize/12, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        checkNeighbors() {
+            let neighbors = [];
+            let top    = (this.row > 0) ? grid[index(this.col, this.row - 1)] : undefined;
+            let right  = (this.col < cols - 1) ? grid[index(this.col + 1, this.row)] : undefined;
+            let bottom = (this.row < rows - 1) ? grid[index(this.col, this.row + 1)] : undefined;
+            let left   = (this.col > 0) ? grid[index(this.col - 1, this.row)] : undefined;
+
+            if (top && !top.visited) neighbors.push(top);
+            if (right && !right.visited) neighbors.push(right);
+            if (bottom && !bottom.visited) neighbors.push(bottom);
+            if (left && !left.visited) neighbors.push(left);
+
+            if (neighbors.length > 0) {
+                let r = Math.floor(Math.random() * neighbors.length);
+                return neighbors[r];
+            } else { return undefined; }
+        }
+    }
+
+    function index(col, row) {
+        if (col < 0 || row < 0 || col >= cols || row >= rows) return -1;
+        return col + row * cols;
+    }
+
+    function setupMaze() {
+        grid = [];
+        stack = [];
+        for (let j = 0; j < rows; j++) {
+            for (let i = 0; i < cols; i++) {
+                grid.push(new Cell(i, j));
+            }
+        }
+        let current = grid[0];
+        current.visited = true;
+        while(true) {
+            let next = current.checkNeighbors();
+            if (next) {
+                next.visited = true;
+                stack.push(current);
+                removeWalls(current, next);
+                current = next;
+            } else if (stack.length > 0) {
+                current = stack.pop();
+            } else { break; }
+        }
+        grid[0].hasDot = false;
+
+        // --- COLOCAR LA SUPERBOLITA (1 por fase) ---
+        // Evitamos el inicio (0,0) y buscamos una celda cualquiera
+        let powerUpIndex = Math.floor(Math.random() * grid.length);
+        if (powerUpIndex === 0) powerUpIndex = 1; // Evitar inicio
+        grid[powerUpIndex].hasPowerUp = true;
+        grid[powerUpIndex].hasDot = false; // Quitar el punto normal
+    }
+
+    function removeWalls(a, b) {
+        let x = a.col - b.col;
+        if (x === 1) { a.walls[3] = false; b.walls[1] = false; }
+        else if (x === -1) { a.walls[1] = false; b.walls[3] = false; }
+        let y = a.row - b.row;
+        if (y === 1) { a.walls[0] = false; b.walls[2] = false; }
+        else if (y === -1) { a.walls[2] = false; b.walls[0] = false; }
+    }
+
+    function setupLevelQuestion() {
+        let qIndex = (currentLevel - 1) % rawQuestions.length;
+        let qData = rawQuestions[qIndex];
+        let options = qData.options.map((opt, idx) => ({ text: opt, isCorrect: idx === qData.correct }));
+        
+        for (let i = options.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [options[i], options[j]] = [options[j], options[i]];
+        }
+        
+        currentQ = qData.q;
+        currentOptions = options;
+        qText.innerText = currentQ;
+        opt1Text.innerText = currentOptions[0].text;
+        opt2Text.innerText = currentOptions[1].text;
+        opt3Text.innerText = currentOptions[2].text;
+    }
+
+    function findDeadEnds() {
+        let deadEnds = [];
+        for (let c of grid) {
+            if (c.col === 0 && c.row === 0) continue;
+            let wallCount = 0;
+            if (c.walls[0]) wallCount++; if (c.walls[1]) wallCount++;
+            if (c.walls[2]) wallCount++; if (c.walls[3]) wallCount++;
+            if (wallCount === 3) deadEnds.push({ col: c.col, row: c.row });
+        }
+        for (let i = deadEnds.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [deadEnds[i], deadEnds[j]] = [deadEnds[j], deadEnds[i]];
+        }
+        return deadEnds;
+    }
+
+    function setupExits() {
+        let allDeadEnds = findDeadEnds();
+        let selectedExits = [];
+        
+        if (allDeadEnds.length >= 3) {
+            selectedExits = allDeadEnds.slice(0, 3);
+        } else {
+            selectedExits = [{ col: cols - 1, row: rows - 1 }, { col: 0, row: rows - 1 }, { col: cols - 1, row: 0 }];
+            while(selectedExits.length < 3) {
+                 selectedExits.push({col: Math.floor(Math.random()*cols), row: Math.floor(Math.random()*rows)});
+            }
+        }
+        exits = selectedExits;
+        trueExitIndex = currentOptions.findIndex(opt => opt.isCorrect);
+        foundFakeExits = [];
+    }
+    
+    function setupPortals() {
+        portals = [];
+        let allDeadEnds = findDeadEnds();
+        let available = allDeadEnds.filter(de => {
+            return !exits.some(ex => ex.col === de.col && ex.row === de.row);
+        });
+        if (available.length >= 2) {
+            portals.push(available[0]);
+            portals.push(available[1]);
+        }
+    }
+
+    function drawPlayer() {
+        let x = player.col * cellSize + cellSize / 2;
+        let y = player.row * cellSize + cellSize / 2;
+        let radius = cellSize / 2 - 4;
+
+        ctx.save();
+        ctx.translate(x, y);
+        if (player.dir === 'left') { ctx.scale(-1, 1); } 
+        else {
+            let angle = 0;
+            if (player.dir === 'down') angle = Math.PI / 2;
+            if (player.dir === 'up') angle = -Math.PI / 2;
+            ctx.rotate(angle);
+        }
+
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0.2 * Math.PI, 1.8 * Math.PI); 
+        ctx.lineTo(0, 0); 
+        
+        // --- COLOR DEL JUGADOR (CON EFECTO SUPERBOLITA) ---
+        if (isPowerUpActive) {
+            ctx.fillStyle = '#FFA500'; // Naranja
+            ctx.shadowColor = '#FFA500'; // Brillo naranja
+            ctx.shadowBlur = 20; // Mucho brillo
+        } else {
+            ctx.fillStyle = player.color;
+            ctx.shadowBlur = 0;
+        }
+
+        ctx.fill();
+        
+        // Borde
+        ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        
+        // Reset shadow for eyes
+        ctx.shadowBlur = 0;
+
+        ctx.beginPath();
+        ctx.fillStyle = 'white';
+        ctx.arc(radius/3, -radius/2, radius/3.5, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.fillStyle = 'black';
+        ctx.arc(radius/2.5, -radius/2, radius/7, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.restore();
+    }
+
+    function drawGhost() {
+        if (!ghost.active) return;
+        let x = ghost.col * cellSize + 4;
+        let y = ghost.row * cellSize + 4;
+        let s = cellSize - 8;
+        
+        // Si el jugador tiene PowerUp, el fantasma podría verse asustado,
+        // pero por simplicidad solo cambiaremos un poco su aspecto o lo dejamos igual.
+        // Aquí lo dejamos igual pero con la lógica de colisión cambiada.
+        
+        ctx.fillStyle = ghost.color;
+        ctx.shadowColor = ghost.color;
+        ctx.shadowBlur = 20;
+        ctx.fillRect(x, y, s, s);
+        
+        ctx.fillStyle = 'white';
+        ctx.shadowBlur = 0;
+        ctx.fillRect(x + s*0.2, y + s*0.2, s*0.2, s*0.2);
+        ctx.fillRect(x + s*0.6, y + s*0.2, s*0.2, s*0.2);
+    }
+
+    function drawExits() {
+        exits.forEach((exit, i) => {
+            let x = exit.col * cellSize + 2;
+            let y = exit.row * cellSize + 2;
+            let isFoundFake = foundFakeExits.includes(i);
+            
+            if (isFoundFake) { ctx.fillStyle = '#333333'; ctx.shadowBlur = 0; } 
+            else { ctx.fillStyle = '#FF00FF'; ctx.shadowColor = '#FF00FF'; ctx.shadowBlur = 10; }
+            
+            ctx.fillRect(x, y, cellSize - 4, cellSize - 4);
+            ctx.shadowBlur = 0; ctx.strokeStyle = 'white'; ctx.lineWidth = 3;
+            
+            if (isFoundFake) {
+                ctx.beginPath();
+                ctx.moveTo(x + 5, y + 5); ctx.lineTo(x + cellSize - 10, y + cellSize - 10);
+                ctx.moveTo(x + cellSize - 10, y + 5); ctx.lineTo(x + 5, y + cellSize - 10);
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(x + 5, y + cellSize/2); ctx.lineTo(x + cellSize - 10, y + cellSize/2);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = 'white';
+            ctx.font = 'bold 16px "VT323", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            if (!isFoundFake) {
+                ctx.fillText((i + 1).toString(), x + cellSize / 2, y + cellSize / 2 - 8); 
+            }
+        });
+    }
+
+    function drawPortals() {
+        if (portals.length < 2) return;
+        const time = Date.now() / 200; 
+        portals.forEach((p, index) => {
+            let cx = p.col * cellSize + cellSize / 2;
+            let cy = p.row * cellSize + cellSize / 2;
+            let maxRadius = cellSize / 2 - 2;
+            let color = index === 0 ? '#00ffff' : '#ff9900';
+            
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(index === 0 ? time : -time); 
+            
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 15;
+            
+            for(let r = 2; r < maxRadius; r += 4) {
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI * 1.5);
+                ctx.stroke();
+            }
+            ctx.restore();
+        });
+    }
+
+    function draw() {
+        if (gameContainer.style.display === 'none' || gameFinished) return;
+        
+        if (activeMoveDir) {
+            const now = Date.now();
+            if (now - lastMoveTimestamp >= MOVE_REPEAT_DELAY) {
+                movePlayer(activeMoveDir);
+                lastMoveTimestamp = now;
+            }
+        }
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.15)'; 
+        ctx.fillRect(0,0,canvas.width, canvas.height);
+
+        for (let i = 0; i < grid.length; i++) {
+            grid[i].draw();
+        }
+        drawExits();
+        drawPortals(); 
+        drawPlayer();
+        if(gameMode === 'panic') drawGhost();
+    }
+
+    function showToast(msg, isBad = false) {
+        statusToast.innerText = msg;
+        statusToast.style.display = 'block';
+        statusToast.style.backgroundColor = isBad ? 'rgba(255, 0, 0, 0.9)' : 'rgba(50, 50, 50, 0.8)';
+        statusToast.style.boxShadow = isBad ? '0 0 15px red' : 'none';
+        setTimeout(() => { statusToast.style.display = 'none'; }, 2000);
+    }
+    
+    function updateScoreUI() {
+        scoreValSpan.innerText = score;
+    }
+    
+    function updateLivesUI() {
+        for (let i = 1; i <= 3; i++) {
+            const lifeIcon = document.getElementById(`life-${i}`);
+            if (i > lives) {
+                lifeIcon.classList.add('lost');
+            } else {
+                lifeIcon.classList.remove('lost');
+            }
+        }
+    }
+
+    // --- LÓGICA DE RANKING ---
+    function updateRankingUI() {
+        highScoresList.innerHTML = "";
+        highScores.forEach((s, i) => {
+            const div = document.createElement('div');
+            div.className = 'score-row';
+            div.innerHTML = `<span>${i+1}. ${s.name}</span><span>${s.score}</span>`;
+            highScoresList.appendChild(div);
+        });
+    }
+
+    function checkEndGameRanking() {
+        winMessage.style.display = 'none'; 
+        gameContainer.style.display = 'none'; 
+        rankingScreen.style.display = 'flex'; 
+
+        // Ordenar y comprobar
+        highScores.sort((a,b) => b.score - a.score);
+        const lowestScore = highScores.length < 5 ? 0 : highScores[4].score;
+
+        if (score > lowestScore || highScores.length < 5) {
+            newHighScoreInput.style.display = 'block';
+            restartBtn.style.display = 'none';
+            rankingNameInput.value = playerName; 
+            playTone('levelUp'); 
+        } else {
+            newHighScoreInput.style.display = 'none';
+            restartBtn.style.display = 'block';
+        }
+        updateRankingUI();
+    }
+
+    function saveHighScore() {
+        const name = rankingNameInput.value.trim() || "ANONIMO";
+        highScores.push({ name: name, score: score });
+        highScores.sort((a,b) => b.score - a.score);
+        if (highScores.length > 5) highScores = highScores.slice(0, 5); 
+        
+        localStorage.setItem('neonMazeHighScores', JSON.stringify(highScores));
+        
+        newHighScoreInput.style.display = 'none';
+        restartBtn.style.display = 'block';
+        updateRankingUI();
+    }
+
+    function handleDeath(isGhost) {
+        lives--;
+        updateLivesUI();
+        gameFinished = true;
+        
+        if (lives <= 0) {
+            playTone('die');
+            winTitle.innerText = "GAME OVER";
+            winTitle.style.color = "red";
+            winSubtitle.innerText = "Te has quedado sin vidas.";
+            winMessage.style.display = 'block';
+        } else {
+            if(isGhost) playTone('die'); 
+            else playTone('error');
+            
+            errorTitle.innerText = isGhost ? "¡TE CAZÓ!" : "¡RESPUESTA INCORRECTA!";
+            errorSubtitle.innerText = "Pierdes 1 vida. Reiniciando nivel...";
+            
+            errorMessage.style.display = 'block';
+            setTimeout(() => {
+                errorMessage.style.display = 'none';
+                resetGame(false);
+            }, 4000);
+        }
+    }
+
+    // --- LÓGICA DE COLISIÓN (ACTUALIZADA PARA POWER UP) ---
+    function checkLogic() {
+        // Chequeo de salidas
+        for (let i = 0; i < exits.length; i++) {
+            if (player.col === exits[i].col && player.row === exits[i].row) {
+                if (i === trueExitIndex) {
+                    if (currentLevel < maxLevels) {
+                        playTone('levelUp'); 
+                        score += 1000;
+                        updateScoreUI();
+                        currentLevel++;
+                        showToast(`¡CORRECTO! NIVEL ${currentLevel}`, false);
+                        nextLevel();
+                    } else {
+                        gameFinish(true);
+                    }
+                } else if (!foundFakeExits.includes(i)) {
+                    handleDeath(false);
+                }
+            }
+        }
+
+        // Chequeo de Fantasma
+        if (gameMode === 'panic' && ghost.active) {
+            if (player.col === ghost.col && player.row === ghost.row) {
+                if (isPowerUpActive) {
+                    // ¡COMER FANTASMA!
+                    eatGhost();
+                } else {
+                    // ¡MORIR!
+                    handleDeath(true);
+                }
+            }
+        }
+    }
+
+    function eatGhost() {
+        playTone('eatGhost');
+        score += 500;
+        updateScoreUI();
+        showToast("¡FANTASMA COMIDO! +500 PTS", false);
+        
+        // Resetear fantasma
+        ghost.active = false; 
+        ghost.col = 0; ghost.row = 0;
+        
+        // Desactivar PowerUp (según reglas)
+        deactivatePowerUp();
+
+        // Reiniciar fantasma tras unos segundos
+        clearTimeout(ghostTimeout);
+        ghostTimeout = setTimeout(() => {
+             if(!gameFinished) {
+                 ghost.active = true; 
+                 ghost.col = 0; ghost.row = 0;
+                 showToast("⚠ FANTASMA REGENERADO ⚠", true);
+             }
+        }, 5000); 
+    }
+    
+    function nextLevel() {
+        levelNumSpan.innerText = currentLevel;
+        resetGame(false); 
+    }
+
+    function gameFinish(win) {
+        if (!win) return; 
+        
+        gameFinished = true;
+        clearInterval(gameLoopInterval);
+        clearTimeout(ghostTimeout);
+        winMessage.style.display = 'block';
+        playTone('win'); 
+        winTitle.innerText = "¡MISIÓN CUMPLIDA!";
+        winTitle.style.color = "var(--neon-yellow)";
+        winSubtitle.innerText = "¡Has completado el examen! Puntuación final: " + score;
+    }
+
+    function moveGhost() {
+        if (!ghost.active) return;
+        let startNode = grid[index(ghost.col, ghost.row)];
+        let targetNode = grid[index(player.col, player.row)];
+        let queue = [];
+        let cameFrom = new Map();
+        queue.push(startNode);
+        cameFrom.set(startNode, null);
+        let found = false;
+        let visited = new Set();
+        visited.add(startNode);
+
+        while(queue.length > 0) {
+            let current = queue.shift();
+            if (current === targetNode) { found = true; break; }
+            let neighbors = [];
+            if (!current.walls[0] && current.row > 0) neighbors.push(grid[index(current.col, current.row - 1)]);
+            if (!current.walls[1] && current.col < cols - 1) neighbors.push(grid[index(current.col + 1, current.row)]);
+            if (!current.walls[2] && current.row < rows - 1) neighbors.push(grid[index(current.col, current.row + 1)]);
+            if (!current.walls[3] && current.col > 0) neighbors.push(grid[index(current.col - 1, current.row)]);
+
+            for (let neighbor of neighbors) {
+                if (!visited.has(neighbor)) {
+                    visited.add(neighbor);
+                    cameFrom.set(neighbor, current);
+                    queue.push(neighbor);
+                }
+            }
+        }
+
+        if (found) {
+            let curr = targetNode;
+            let path = [];
+            while (curr !== startNode) {
+                path.push(curr);
+                curr = cameFrom.get(curr);
+            }
+            let nextStep = path.pop();
+            if (nextStep) { ghost.col = nextStep.col; ghost.row = nextStep.row; }
+        }
+    }
+
+    function activatePowerUp() {
+        isPowerUpActive = true;
+        powerUpStepsRemaining = 100;
+        showToast("¡SUPERPODER! ¡CÓMETELO!", false);
+        playTone('powerup');
+    }
+
+    function deactivatePowerUp() {
+        isPowerUpActive = false;
+        powerUpStepsRemaining = 0;
+    }
+
+    function movePlayer(direction) {
+        if (gameFinished) return;
+        
+        player.dir = direction;
+        let currentCell = grid[index(player.col, player.row)];
+        let moved = false;
+
+        if (direction === 'up' && !currentCell.walls[0]) { player.row--; moved = true; } 
+        else if (direction === 'right' && !currentCell.walls[1]) { player.col++; moved = true; } 
+        else if (direction === 'down' && !currentCell.walls[2]) { player.row++; moved = true; } 
+        else if (direction === 'left' && !currentCell.walls[3]) { player.col--; moved = true; }
+
+        if (moved) {
+            playTone('waka'); 
+            playerMovesCount++;
+            
+            // --- GESTIÓN DE POWER UP (PASOS) ---
+            if (isPowerUpActive) {
+                powerUpStepsRemaining--;
+                if (powerUpStepsRemaining <= 0) {
+                    deactivatePowerUp();
+                    showToast("PODER AGOTADO", true);
+                }
+            }
+
+            let newCell = grid[index(player.col, player.row)];
+            
+            // RECOGER DOT NORMAL
+            if (newCell.hasDot) {
+                newCell.hasDot = false;
+                score += 10;
+                updateScoreUI();
+            }
+
+            // --- RECOGER SUPERBOLITA ---
+            if (newCell.hasPowerUp) {
+                newCell.hasPowerUp = false;
+                activatePowerUp();
+            }
+
+            if (portals.length === 2) {
+                if (player.col === portals[0].col && player.row === portals[0].row) {
+                    player.col = portals[1].col;
+                    player.row = portals[1].row;
+                    playTone('warp');
+                } else if (player.col === portals[1].col && player.row === portals[1].row) {
+                    player.col = portals[0].col;
+                    player.row = portals[0].row;
+                    playTone('warp');
+                }
+            }
+
+            if (gameMode === 'panic' && ghost.active) {
+                // El fantasma se mueve diferente (más lento) si tienes el powerup?
+                // En este código se mueve igual, pero ahora es vulnerable.
+                
+                if (playerMovesCount >= 400) {
+                    moveGhost();
+                    if(player.col === ghost.col && player.row === ghost.row) checkLogic(); 
+                    if(!gameFinished) moveGhost();
+                }
+                else if (playerMovesCount >= 50) { moveGhost(); }
+                else { if (playerMovesCount % 2 === 0) moveGhost(); }
+            }
+            
+            checkLogic();
+        }
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (gameContainer.style.display === 'none') return; 
+        
+        let dir = null;
+        if (e.key === 'ArrowUp') dir = 'up';
+        if (e.key === 'ArrowRight') dir = 'right';
+        if (e.key === 'ArrowDown') dir = 'down';
+        if (e.key === 'ArrowLeft') dir = 'left';
+
+        if (dir) {
+            e.preventDefault();
+            const btnId = 'btn-' + dir;
+            const btn = document.getElementById(btnId);
+            if(btn) btn.classList.add('active');
+
+            if (activeMoveDir !== dir) {
+                movePlayer(dir);
+                lastMoveTimestamp = Date.now();
+                activeMoveDir = dir;
+            }
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        let dir = null;
+        if (e.key === 'ArrowUp') dir = 'up';
+        if (e.key === 'ArrowRight') dir = 'right';
+        if (e.key === 'ArrowDown') dir = 'down';
+        if (e.key === 'ArrowLeft') dir = 'left';
+
+        if (dir) {
+             const btnId = 'btn-' + dir;
+             const btn = document.getElementById(btnId);
+             if(btn) btn.classList.remove('active');
+             if (activeMoveDir === dir) { activeMoveDir = null; }
+        }
+    });
+
+    function resizeGame() {
+        if (gameContainer.style.display === 'none') return;
+        const leftPanelWidth = document.getElementById('left-panel').offsetWidth;
+        const rightPanelWidth = document.getElementById('right-panel').offsetWidth;
+        
+        let availableWidth, availableHeight;
+
+        if (window.innerWidth <= 900) {
+            availableWidth = window.innerWidth - 20; 
+            let panelsHeight = document.getElementById('left-panel').offsetHeight + document.getElementById('right-panel').offsetHeight;
+            availableHeight = window.innerHeight - panelsHeight - 40; 
+        } else {
+            availableWidth = window.innerWidth - leftPanelWidth - rightPanelWidth - 40; 
+            availableHeight = window.innerHeight - 40;
+        }
+
+        let size = Math.min(availableWidth, availableHeight);
+        size = Math.max(size, 200); 
+        canvas.width = size;
+        canvas.height = size;
+        cellSize = canvas.width / cols;
+    }
+    
+    function resetGame(isFullReset = false) {
+        gameFinished = false;
+        winMessage.style.display = 'none';
+        player.col = 0; player.row = 0; player.dir = 'right'; 
+        playerMovesCount = 0;
+        
+        // Resetear PowerUps
+        deactivatePowerUp();
+
+        ghost.active = false; ghost.col = 0; ghost.row = 0;
+        activeMoveDir = null;
+
+        startGhostTimer();
+        
+        if (isFullReset) {
+            currentLevel = 1;
+            lives = 3; 
+            levelNumSpan.innerText = "1";
+            score = 0; 
+            updateScoreUI();
+            updateLivesUI();
+        }
+        
+        setupLevelQuestion();
+        setupMaze(); 
+        setupExits();
+        setupPortals(); 
+    }
+
+    window.addEventListener('resize', resizeGame);
+</script>
+</body>
+</html>
